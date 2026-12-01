@@ -1,26 +1,40 @@
 export function transformTasks(tasks, options = {}) {
-  /*
-   * TODO: construiește transformarea defensivă descrisă în `spec.md`.
-   *
-   * Înainte să ceri IA să editeze:
-   * 1. Rulează separat verificările de bază, obiectiv și regresie.
-   * 2. Examinează eșantionul din memorie, locul apelului din aplicație și eșecurile țintite.
-   * 3. Cere IA un tabel, fără editări, cu tipurile acceptate, proprietățile
-   *    proprii cerute, formele etapelor, riscurile de mutație și dovezile finalizării.
-   * 4. Verifică singur tabelul față de specificație și teste.
-   *
-   * Limitează cererea de implementare la acest fișier. Trebuie să transforme
-   * tabloul de sarcini furnizat în înregistrări proiectate noi, să păstreze
-   * intrările apelantului, să ordoneze determinist și să derive sumarul din etapa
-   * corectă. Nu permite schimbarea aplicației, testelor
-   * sau dependențelor.
-   *
-   * După propunerea IA, examinează fiecare diferență pentru aliasuri superficiale,
-   * sortare în loc, ordonare incorectă și editări
-   * în afara domeniului. Rulează toate verificările, compară manual ieșirea aplicației
-   * și explică fiecare etapă înainte să accepți rezultatul.
-   */
-  void tasks;
-  void options;
-  return { tasks: [], count: 0, totalEstimate: 0, owners: [] };
+  // 1. Verificam daca datele primite sunt un tablou.
+  if (!Array.isArray(tasks)) {
+    throw new TypeError('tasks trebuie să fie un tablou');
+  }
+
+  // 2. Implicit, acceptam orice proprietar si orice estimare numerica.
+  const { owner = null, minimumEstimate = -Infinity } = options;
+
+  const selectedTasks = tasks
+    // 3. FILTER - pastram doar sarcinile care respecta conditiile.
+    .filter((task) =>
+      task.status === 'open' &&
+      task.estimate >= minimumEstimate &&
+      (owner === null || task.owner === owner)
+    )
+    // 4. MAP - cream obiecte noi ca sa protejam datele originale.
+    // Pastram doar campurile necesare si curatam titlul.
+    .map((task) => ({
+      id: task.id,
+      title: task.title.trim(),
+      owner: task.owner,
+      estimate: task.estimate
+    }))
+    // 5. SORT - sortam descrescator dupa estimare.
+    // La estimari egale, sortam crescator dupa ID.
+    .sort((a, b) => b.estimate - a.estimate || a.id.localeCompare(b.id));
+
+  // 6. Construim raportul final.
+  return {
+    // Lista sarcinilor selectate.
+    tasks: selectedTasks,
+    // Numarul sarcinilor selectate.
+    count: selectedTasks.length,
+    // REDUCE - calculam suma estimarilor.
+    totalEstimate: selectedTasks.reduce((total, task) => total + task.estimate, 0),
+    // SET elimina proprietarii duplicati, iar sort ii ordoneaza alfabetic.
+    owners: [...new Set(selectedTasks.map((task) => task.owner))].sort()
+  };
 }
